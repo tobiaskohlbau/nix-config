@@ -22,7 +22,6 @@ in
 
     home.packages = with pkgs; [
       gnused
-      llama-cpp
     ];
 
     programs.nushell.configDir = "Library/Application Support/nushell";

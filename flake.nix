@@ -2,20 +2,19 @@
   description = "NixOS systems and tools by tobiaskohlbau";
 
   inputs = {
-    nixpkgs.url = "github:nixos/nixpkgs/nixos-26.05";
+    nixpkgs.url = "github:nixos/nixpkgs/nixos-26.11";
     nixpkgs-unstable.url = "github:nixos/nixpkgs/nixos-unstable";
     home-manager = {
-      url = "github:nix-community/home-manager/release-26.05";
+      url = "github:nix-community/home-manager/release-26.11";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     darwin = {
-      url = "github:nix-darwin/nix-darwin/nix-darwin-26.05";
+      url = "github:nix-darwin/nix-darwin/nix-darwin-26.11";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     helix.url = "github:tobiaskohlbau/helix/steel-event-system";
 
     fonts.url = "git+https://github.com/tobiaskohlbau/fonts-nix";
-    nixpkgs-helm-unittests.url = "github:jonstacks/nixpkgs/helm-unittest-fix";
     nix-config-private = {
       url = "git+https://github.com/tobiaskohlbau/nix-config-private";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -25,7 +24,6 @@
     };
     zig.url = "github:mitchellh/zig-overlay";
     rex.url = "https://pkgs.superlogical.com/rex/nix/snapshot.tar.gz";
-    opencode.url = "github:anomalyco/opencode";
   };
 
   outputs =
@@ -43,11 +41,6 @@
       overlays = [
         (final: prev: {
           helix = inputs.helix.packages.${prev.stdenv.hostPlatform.system}.default;
-          fish = prev.fish.overrideAttrs (prevAttrs: {
-            # Bust the cache key so fish is always built locally rather than
-            # substituted from the binary cache where the signature may be stale.
-            NIX_FORCE_LOCAL_REBUILD = "darwin-codesign-fix";
-          });
         })
         (final: prev: { steel = inputs.steel.packages.${prev.stdenv.hostPlatform.system}.default; })
         (final: prev: { ghostty = inputs.ghostty.packages.${prev.stdenv.hostPlatform.system}.default; })
@@ -57,32 +50,6 @@
         })
         (final: prev: import ./pkgs { pkgs = nixpkgs.legacyPackages.${prev.stdenv.hostPlatform.system}; })
         inputs.zig.overlays.default
-        (final: prev: { opencode = inputs.opencode.packages.${prev.stdenv.hostPlatform.system}.default; })
-        (final: prev: {
-          llama-cpp = prev.llama-cpp.overrideAttrs (
-            finalAttrs: prevAttrs: {
-              version = "9500";
-              src = prev.fetchFromGitHub {
-                owner = "ggml-org";
-                repo = "llama.cpp";
-                tag = "b${finalAttrs.version}";
-                hash = "sha256-F0if7ydy5VN5hZ4lCSZbKXEcChr8HxbSPiYrQZ4/OE0=";
-                leaveDotGit = true;
-                postFetch = ''
-                  git -C "$out" rev-parse --short HEAD > $out/COMMIT
-                  find "$out" -name .git -print0 | xargs -0 rm -rf
-                '';
-              };
-              npmDepsHash = "sha256-1iM0LGeI9e+gZEHk46lkBe51DxIhiimfAm9o3Z3m9Ik=";
-            }
-          );
-        })
-        (final: prev: {
-          kubernetes-helmPlugins = prev.kubernetes-helmPlugins // {
-            helm-unittest =
-              inputs.nixpkgs-helm-unittests.legacyPackages.${prev.stdenv.hostPlatform.system}.kubernetes-helmPlugins.helm-unittest;
-          };
-        })
         (final: prev: {
           nushell = inputs.nixpkgs-unstable.legacyPackages.${prev.stdenv.hostPlatform.system}.nushell;
           nushellPlugins = inputs.nixpkgs-unstable.legacyPackages.${prev.stdenv.hostPlatform.system}.nushellPlugins;
@@ -126,10 +93,6 @@
           system = "x86_64-linux";
           user = "tobiaskohlbau";
           native = true;
-        };
-        llm = mkMachine "llm" {
-          system = "aarch64-linux";
-          user = "tobiaskohlbau";
         };
       };
       darwinConfigurations.macbook = mkMachine "macbook" {

@@ -13,8 +13,8 @@
 }:
 
 let
-  isLinux = pkgs.stdenv.isLinux;
-  isDarwin = pkgs.stdenv.isDarwin;
+  isLinux = pkgs.stdenv.hostPlatform.isLinux;
+  isDarwin = pkgs.stdenv.hostPlatform.isDarwin;
   mkIfElse = cond: a: b: [
     (lib.mkIf cond a)
     (lib.mkIf (!cond) b)
@@ -43,9 +43,6 @@ in
       fd
       htop
       ripgrep
-      zigpkgs."0.15.2"
-      delve
-      gotools
       difftastic
       mergiraf
     ]
@@ -103,6 +100,8 @@ in
   programs.nushell = {
     enable = true;
     package = pkgs.nushell;
+
+    loadSessionVariables = true;
 
     environmentVariables = lib.filterAttrs (
       _: v: builtins.isString v && !(lib.hasInfix "$" v)
